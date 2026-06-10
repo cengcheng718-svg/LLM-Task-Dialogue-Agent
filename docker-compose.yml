@@ -1,0 +1,96 @@
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  reject:
+    build: .
+    working_dir: /app/train
+    command: python reject_infer.py
+    env_file:
+      - .env
+    environment:
+      PYTHONPATH: /app
+      REJECT_PORT: 8007
+    ports:
+      - "8007:8007"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8007/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  intent:
+    build: .
+    working_dir: /app/train
+    command: python intent_infer.py
+    env_file:
+      - .env
+    environment:
+      PYTHONPATH: /app
+      INTENT_PORT: 8008
+    ports:
+      - "8008:8008"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8008/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  nlu:
+    build: .
+    working_dir: /app/function_call
+    command: python chatnlu_infer.py
+    env_file:
+      - .env
+    environment:
+      PYTHONPATH: /app
+      INTENT_URL: http://intent:8008/intent-server/v1
+      NLU_PORT: 8009
+    ports:
+      - "8009:8009"
+    depends_on:
+      intent:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8009/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  entry:
+    build: .
+    working_dir: /app
+    command: python start.py
+    env_file:
+      - .env
+    environment:
+      PYTHONPATH: /app
+      REDIS_HOST: redis
+      REJECT_URL: http://reject:8007/reject-server/v1
+      INTENT_URL: http://intent:8008/intent-server/v1
+      NLU_URL: http://nlu:8009/chatnlu-server/v1
+      ENTRY_URL: http://localhost:8080
+      FLASK_SERVER_PORT: 8080
+    ports:
+      - "8080:8080"
+    depends_on:
+      redis:
+        condition: service_healthy
+      reject:
+        condition: service_healthy
+      intent:
+        condition: service_healthy
+      nlu:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10

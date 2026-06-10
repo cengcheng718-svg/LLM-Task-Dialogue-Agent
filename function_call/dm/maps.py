@@ -1,0 +1,46 @@
+# -*- coding: utf-8 -*-
+# --------------------------------------------
+# 项目名称: LLM任务型对话Agent
+# 版权所有  ©2025丁师兄大模型
+# 生成时间: 2025-05
+# --------------------------------------------
+
+import json
+from pathlib import Path
+from client.nlg import request_nlg
+from mcp_core.mcp_client import MCPClient
+
+
+mcp_client = MCPClient()
+AMAP_MCP_SERVER = str(Path(__file__).resolve().parents[2] / "mcp_core" / "amp_server.py")
+
+
+async def process(func_name, query, slots):
+
+    if func_name not in ["Go_POI"]:
+        return
+
+    formated_slots = {}
+    keyword = ""
+    if "city" in slots:
+        keyword += slots["city"]
+    if "landmark" in slots:
+        keyword += slots["landmark"]
+    if "POI" in slots:
+        keyword += slots["POI"]
+    formated_slots["keywords"] = keyword
+    if "city" in slots:
+        formated_slots["city"] = slots["city"]
+
+
+    await mcp_client.connect_to_server(AMAP_MCP_SERVER)
+    tool_response = await mcp_client.execute("maps_text_search", formated_slots)
+    try:
+        tool_response = json.loads(tool_response)
+    except json.JSONDecodeError:
+        tool_response = {"error": tool_response}
+    nlg = request_nlg(query, tool_response)
+
+    return (tool_response, nlg)
+
+

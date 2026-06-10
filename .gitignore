@@ -1,0 +1,41 @@
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environment and local config
+.env
+.env.*
+!.env.example
+
+# Runtime logs and temporary files
+log/
+logs/
+*.log
+redis-*/
+tmp/
+temp/
+
+# Model artifacts and checkpoints
+*.ckpt
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.onnx
+train/saved/
+train/pretrained/
+
+# Generated benchmark outputs
+test/result/
+reports/
